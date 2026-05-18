@@ -1,0 +1,95 @@
+version: "3.9"
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: distrebute-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  recommendation:
+    build:
+      context: ./services/recommendation
+    container_name: distrebute-recommendation
+    ports:
+      - "8001:8000"
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      MODEL_DIM: "64"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  video-understanding:
+    build:
+      context: ./services/video-understanding
+    container_name: distrebute-video-understanding
+    ports:
+      - "8002:8000"
+    environment:
+      REDIS_URL: redis://redis:6379/1
+      WHISPER_MODEL: "small"
+      CLIP_MODEL: "ViT-B/32"
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  semantic-search:
+    build:
+      context: ./services/semantic-search
+    container_name: distrebute-semantic-search
+    ports:
+      - "8003:8000"
+    environment:
+      REDIS_URL: redis://redis:6379/2
+      EMBED_MODEL: "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  engagement:
+    build:
+      context: ./services/engagement
+    container_name: distrebute-engagement
+    ports:
+      - "8004:8000"
+    environment:
+      REDIS_URL: redis://redis:6379/3
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  transparency:
+    build:
+      context: ./services/transparency
+    container_name: distrebute-transparency
+    ports:
+      - "8005:8000"
+    environment:
+      RECOMMENDATION_URL: http://recommendation:8000
+    depends_on:
+      - recommendation
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  hf-cache:
+
+networks:
+  default:
+    name: distrebute-net

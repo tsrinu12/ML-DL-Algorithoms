@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Model weights (download/registry-managed; never check in)
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.tflite
+two_tower.pt
+
+# FAISS indices
+*.index
+*.faiss
+
+# Local data
+data/
+*.parquet
+*.csv
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Docker
+.env
+docker-compose.override.yml
